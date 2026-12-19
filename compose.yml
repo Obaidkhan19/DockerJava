@@ -1,0 +1,45 @@
+#- compose.yml defines and starts both containers (API + PostgreSQL).
+#- Dockerfile tells Docker how to build the API image.
+#- PostgreSQL does not need your Dockerfile because it uses the ready-made postgres:17 image.
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: register-db
+    environment:
+      POSTGRES_DB: registerdb
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d registerdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  register-api:
+    build: .
+    container_name: register-api
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/registerdb
+      DB_USERNAME: admin
+      DB_PASSWORD: admin123
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+#mvn clean package -DskipTests
+#docker compose up -d --build
+#docker compose ps
+
+#Go inside db 
+# docker exec -it register-db psql -U admin -d registerdb
+# \dt
+# INSERT INTO users (name, email, password) VALUES ('Ali', 'ali@gmail.com', '123456');
